@@ -449,26 +449,42 @@
   }
   .row-saved { animation: savedFlash 2s ease forwards; }
 
-  /* ── 反映遅延バナー ── */
-  .reflect-banner {
-    display: flex; align-items: center; gap: 10px;
-    background: #fff8e1; border: 1px solid #f9ab00;
-    border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #5f3700;
-    margin-bottom: 10px;
-    opacity: 0; max-height: 0; overflow: hidden;
-    transition: opacity .3s ease, max-height .3s ease, padding .3s ease, margin .3s ease;
+  /* ── 行内「反映中」バッジ ── */
+  .reflecting-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #fff8e1;
+    border: 1px solid #f9ab00;
+    border-radius: 10px;
+    padding: 1px 7px 1px 5px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #e65100;
+    margin-left: 6px;
+    vertical-align: middle;
+    white-space: nowrap;
+    animation: badgeFadeIn .25s ease;
   }
-  .reflect-banner.show { opacity: 1; max-height: 80px; }
-  .reflect-banner svg { color: #f9ab00; flex-shrink: 0; }
-  .reflect-banner .banner-text { flex: 1; }
-  .reflect-banner .banner-title { font-weight: 600; margin-bottom: 1px; }
-  .reflect-banner .banner-sub { font-size: 11px; color: #7c5800; }
-  .reflect-timer { font-family: 'Roboto Mono',monospace; font-weight: 700; color: #e65100; }
-  .reflect-close {
-    background: none; border: none; cursor: pointer; color: #9aa0a6;
-    font-size: 16px; padding: 2px 6px; border-radius: 4px; transition: color .15s; flex-shrink: 0;
+  .reflecting-badge svg {
+    animation: spin .9s linear infinite;
+    flex-shrink: 0;
   }
-  .reflect-close:hover { color: #5f3700; }
+  .reflecting-badge .badge-timer {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    color: #9aa0a6;
+    font-weight: 400;
+    margin-left: 2px;
+  }
+  @keyframes badgeFadeIn {
+    from { opacity: 0; transform: scale(.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  @keyframes badgeFadeOut {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(.85); }
+  }
 
   /* ── サイドバー折りたたみ時ツールチップ ── */
   .sidebar-item-tooltip {
@@ -730,16 +746,6 @@
       </div>
 
       <span class="result-count" id="resultCount">25件中 25件表示</span>
-    </div>
-
-    <!-- 改善 #1 — 反映遅延バナー -->
-    <div id="reflect-banner" class="reflect-banner">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <div class="banner-text">
-        <div class="banner-title">変更は保存されました — 管理画面への反映には最大30分かかる場合があります</div>
-        <div class="banner-sub">表示データは保存前の状態です。<span id="banner-timer" class="reflect-timer"></span> 後に自動更新されます。</div>
-      </div>
-      <button class="reflect-close" onclick="dismissReflectBanner()">×</button>
     </div>
 
     <!-- 凡例 -->
@@ -1536,8 +1542,8 @@ function saveEditPanel() {
     // ── トースト通知 ──
     showToast('success', '保存しました', `「${name || 'キャンペーン'}」の変更が保存されました`, '元に戻す');
 
-    // ── 反映遅延バナー ──
-    setTimeout(() => showReflectBanner(), 600);
+    // ── 行内反映中バッジ ──
+    if (currentEditId) showReflectingBadge(currentEditId);
 
     // パネルを閉じる
     setTimeout(() => closeEditPanel(), 1000);
@@ -1693,35 +1699,48 @@ function triggerRefresh() {
 setInterval(() => { _lastUpdatedMin++; updateTimestamp(); }, 60000);
 updateTimestamp();
 
-// ── 反映遅延バナー ──
-let _reflectSec = 1800;
-let _reflectInterval = null;
-function showReflectBanner() {
-  const b = document.getElementById('reflect-banner');
-  if (!b) return;
-  _reflectSec = 1800;
-  b.classList.add('show');
-  _updateReflectTimer();
-  if (_reflectInterval) clearInterval(_reflectInterval);
-  _reflectInterval = setInterval(() => {
-    _reflectSec = Math.max(0, _reflectSec - 1);
-    _updateReflectTimer();
-    if (_reflectSec <= 0) {
-      dismissReflectBanner();
-      showToast('success', '管理画面への反映が完了しました', 'データが最新の状態になりました', '');
+// ── 行内「反映中」バッジ ──
+const _reflectTimers = {};
+
+function showReflectingBadge(campaignId) {
+  const row = document.querySelector(`tr[data-id="${campaignId}"]`);
+  if (!row) return;
+  const nameEl = row.querySelector('.campaign-name');
+  if (!nameEl) return;
+
+  // 既存バッジがあれば削除
+  const existing = nameEl.parentElement.querySelector('.reflecting-badge');
+  if (existing) existing.remove();
+  if (_reflectTimers[campaignId]) clearInterval(_reflectTimers[campaignId]);
+
+  let sec = 1800; // 30分
+
+  const badge = document.createElement('span');
+  badge.className = 'reflecting-badge';
+  badge.innerHTML = `
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>
+    </svg>
+    反映中
+    <span class="badge-timer">${_fmtSec(sec)}</span>`;
+  nameEl.parentElement.insertBefore(badge, nameEl.nextSibling);
+
+  _reflectTimers[campaignId] = setInterval(() => {
+    sec = Math.max(0, sec - 1);
+    const timerEl = badge.querySelector('.badge-timer');
+    if (timerEl) timerEl.textContent = _fmtSec(sec);
+    if (sec <= 0) {
+      clearInterval(_reflectTimers[campaignId]);
+      badge.style.animation = 'badgeFadeOut .3s ease forwards';
+      setTimeout(() => badge.remove(), 320);
+      showToast('success', '管理画面への反映が完了しました', `「${nameEl.textContent}」のデータが最新の状態になりました`, '');
     }
   }, 1000);
 }
-function _updateReflectTimer() {
-  const el = document.getElementById('banner-timer');
-  if (!el) return;
-  const m = Math.floor(_reflectSec / 60);
-  el.textContent = m > 0 ? `約${m}分` : `${_reflectSec}秒`;
-}
-function dismissReflectBanner() {
-  const b = document.getElementById('reflect-banner');
-  if (b) b.classList.remove('show');
-  if (_reflectInterval) { clearInterval(_reflectInterval); _reflectInterval = null; }
+
+function _fmtSec(s) {
+  const m = Math.floor(s / 60);
+  return m > 0 ? `約${m}分` : `${s}秒`;
 }
 
 function showMaintModal() {
