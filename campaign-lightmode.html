@@ -486,43 +486,6 @@
     to   { opacity: 0; transform: scale(.85); }
   }
 
-  /* ── 改善 #3 — 数値ズレ注記 ── */
-  thead { overflow: visible; }
-  .col-info-icon {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 13px; height: 13px; border-radius: 50%;
-    background: #d9dbe1; color: #5f6368;
-    font-size: 9px; font-weight: 700; font-style: normal;
-    font-family: 'Roboto', sans-serif; letter-spacing: 0; text-transform: none;
-    cursor: help; position: relative; flex-shrink: 0; margin-left: 3px;
-    vertical-align: middle; transition: background .15s, color .15s;
-  }
-  .col-info-icon:hover { background: #1a73e8; color: #fff; }
-  .col-info-tip {
-    position: absolute; bottom: calc(100% + 7px); left: 50%;
-    transform: translateX(-50%) translateY(3px);
-    background: #3c4043; color: #e8eaed;
-    font-size: 11px; font-weight: 400; line-height: 1.5;
-    padding: 8px 11px; border-radius: 6px;
-    width: 230px; white-space: normal;
-    opacity: 0; pointer-events: none;
-    transition: opacity .18s, transform .18s; z-index: 400;
-    box-shadow: 0 2px 12px rgba(0,0,0,.28);
-    text-transform: none; letter-spacing: 0;
-  }
-  .col-info-tip::after {
-    content: ''; position: absolute; top: 100%; left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent; border-top-color: #3c4043;
-  }
-  .col-info-icon:hover .col-info-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .data-note {
-    display: flex; align-items: flex-start; gap: 6px;
-    font-size: 10px; color: #9aa0a6; padding: 8px 14px;
-    border-top: 1px solid #f1f3f4; line-height: 1.5;
-  }
-  .data-note svg { flex-shrink: 0; margin-top: 1px; }
-
   /* ── 改善 #2 — データ同期ステータスバー ── */
   .sync-bar {
     display: flex; align-items: center; gap: 8px;
@@ -857,16 +820,8 @@
             <th style="width:36px"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
             <th style="width:48px">ID <span class="sort-icon">↕</span></th>
             <th>キャンペーン <span class="sort-icon">↕</span></th>
-            <th style="width:155px">
-              進捗
-              <span class="col-info-icon">i<span class="col-info-tip">管理画面の進捗数値はリアルタイムデータです。レポートツールとは集計タイミングが異なるため、最大数時間の差が生じる場合があります。</span></span>
-              <span class="sort-icon">↕</span>
-            </th>
-            <th style="width:100px">
-              CTR
-              <span class="col-info-icon">i<span class="col-info-tip">CTRはリアルタイム集計値です。週次・月次レポートの数値とは集計期間・タイミングが異なります。</span></span>
-              <span class="sort-icon">↕</span>
-            </th>
+            <th style="width:155px">進捗 <span class="sort-icon">↕</span></th>
+            <th style="width:100px">CTR <span class="sort-icon">↕</span></th>
             <th style="width:185px">掲載期間 <span class="sort-icon">↕</span></th>
             <th style="width:0;padding:0;border:none"></th>
           </tr>
@@ -874,13 +829,6 @@
         <tbody id="tableBody">
         </tbody>
       </table>
-      <!-- 改善 #3 — 数値ズレ注記 -->
-      <div class="data-note">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8"/><line x1="12" y1="12" x2="12" y2="16"/>
-        </svg>
-        表示中の数値（進捗・CTR）はリアルタイムデータです。レポートツールの集計数値とは集計タイミングが異なるため、最大数時間のズレが生じる場合があります。正確な数値はレポートツールでご確認ください。
-      </div>
       <div class="table-footer">
         <div class="bulk-actions">
           <button class="btn btn-ghost" style="padding:4px 10px;font-size:11px" onclick="alert('一括無効化')">一括無効化</button>
