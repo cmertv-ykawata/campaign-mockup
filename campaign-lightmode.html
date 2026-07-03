@@ -187,6 +187,34 @@
   .ctx-item.danger:hover { background: rgba(232,92,92,0.1); }
   .ctx-divider { border: none; border-top: 1px solid #d9dbe1; margin: 3px 0; }
 
+  /* ── NW紐付け確認ダイアログ ── */
+  .nw-dialog-backdrop { position: fixed; inset: 0; background: rgba(30,40,60,0.45); z-index: 900; display: none; }
+  .nw-dialog-backdrop.open { display: block; }
+  .nw-dialog {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -48%) scale(0.96);
+    background: #ffffff; border-radius: 12px; padding: 28px 28px 22px;
+    width: 420px; max-width: calc(100vw - 32px);
+    box-shadow: 0 12px 48px rgba(30,50,90,0.22); z-index: 901;
+    display: none; flex-direction: column; gap: 12px;
+    opacity: 0; transition: opacity .2s ease, transform .2s ease;
+  }
+  .nw-dialog.open { display: flex; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .nw-dialog-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: #fff8e1; border: 1.5px solid #f9ab00;
+    display: flex; align-items: center; justify-content: center;
+    color: #e65100; flex-shrink: 0; margin-bottom: 2px;
+  }
+  .nw-dialog-title { font-size: 15px; font-weight: 700; color: #1a1b20; }
+  .nw-dialog-campaign { font-size: 12px; color: #5f6368; background: #f8f9fa; border-radius: 6px; padding: 7px 10px; border: 1px solid #e8eaed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-dialog-body { font-size: 13px; color: #3c4043; line-height: 1.6; }
+  .nw-dialog-reason { display: inline-flex; align-items: center; gap: 5px; background: #fce8e6; border: 1px solid #f9ab9f; border-radius: 5px; padding: 3px 9px; font-size: 11px; font-weight: 600; color: #b31412; margin-top: 2px; }
+  .nw-dialog-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .nw-dialog-cancel { background: #f8f9fa; color: #5f6368; border: 1px solid #d9dbe1; border-radius: 20px; padding: 7px 18px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background .15s; }
+  .nw-dialog-cancel:hover { background: #f1f3f4; }
+  .nw-dialog-proceed { background: #e37400; color: #fff; border: none; border-radius: 20px; padding: 7px 18px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background .15s; display: flex; align-items: center; gap: 6px; }
+  .nw-dialog-proceed:hover { background: #c96900; }
+
   /* ── コマンドパレット ── */
   .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; display: none; align-items: flex-start; justify-content: center; padding-top: 100px; }
   .cmd-overlay.open { display: flex; }
@@ -867,6 +895,7 @@
   <hr class="ctx-divider">
   <div class="ctx-item" id="ctx-disable"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>無効にする</div>
   <div class="ctx-item" id="ctx-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>新タグ発行</div>
+  <div class="ctx-item" id="ctx-nw-bind"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>NWに紐付ける</div>
   <hr class="ctx-divider">
   <div class="ctx-item danger" id="ctx-delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>削除</div>
 </div>
@@ -889,6 +918,27 @@
 </div>
 
 <!-- スライドインパネル バックドロップ -->
+<!-- NW紐付け確認ダイアログ -->
+<div class="nw-dialog-backdrop" id="nwDialogBackdrop" onclick="closeNwDialog()"></div>
+<div class="nw-dialog" id="nwDialog" role="alertdialog" aria-modal="true" aria-labelledby="nwDialogTitle">
+  <div class="nw-dialog-icon">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  </div>
+  <div class="nw-dialog-title" id="nwDialogTitle">配信がすぐに開始されます</div>
+  <div class="nw-dialog-campaign" id="nwDialogCampaignName"></div>
+  <div class="nw-dialog-body">
+    <span class="nw-dialog-reason" id="nwDialogReason"></span><br>
+    <span style="display:block;margin-top:8px">このまま紐付けると、<strong>配信が即座に始まります</strong>。開始日を設定してから紐付けることを推奨します。</span>
+  </div>
+  <div class="nw-dialog-footer">
+    <button class="nw-dialog-cancel" onclick="closeNwDialog()">キャンセル</button>
+    <button class="nw-dialog-proceed" onclick="executeNwBind()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      このまま紐付ける
+    </button>
+  </div>
+</div>
+
 <div class="edit-panel-backdrop" id="editBackdrop" onclick="closeEditPanel()"></div>
 
 <!-- スライドインパネル 本体 -->
@@ -1209,6 +1259,7 @@ const campaigns = [
   { id: 38560, name: 'ワイド_アサヒビール_トリプルゼロ_202606', advertiser: 'アサヒビール_202606', type: 'Non Skippable', fq: 'D:3', status: 'active', progress: 62, impTotal: '31,000', impGoal: '50,000', impMonth: '31,000', impWeek: '8,200', impDay: '1,640', impDayGoal: '1,666', ctr: 0.42, ctrMonth: 0.42, ctrWeek: 0.40, ctrDay: 0.38, start: '2026/06/10', end: '2026/06/30' },
   { id: 38545, name: 'L字_グンゼ_アセドロン_202606_デモ', advertiser: 'グンゼ_202606', type: 'Non Skippable', fq: 'None', status: 'ended', progress: 100, impTotal: '20,000', impGoal: '20,000', impMonth: '20,000', impWeek: '0', impDay: '0', impDayGoal: '0', ctr: 0.18, ctrMonth: 0.18, ctrWeek: 0.00, ctrDay: 0.00, start: '2026/06/01', end: '2026/06/15' },
   { id: 38530, name: 'インリード_日清食品_カップヌードル_202606_SP', advertiser: '日清食品_202606', type: 'Non Skippable', fq: 'D:3', status: 'active', progress: 118, impTotal: '70,800', impGoal: '60,000', impMonth: '70,800', impWeek: '18,400', impDay: '3,920', impDayGoal: '2,000', ctr: 0.72, ctrMonth: 0.72, ctrWeek: 0.78, ctrDay: 0.81, start: '2026/06/01', end: '2026/06/30' },
+  { id: 38510, name: 'バナー_ソニー_WH-1000XM5_202607【NW未紐付けデモ】', advertiser: 'ソニー_202607', type: 'Non Skippable', fq: 'D:2', status: 'paused', progress: 0, impTotal: '0', impGoal: '120,000', impMonth: '0', impWeek: '0', impDay: '0', impDayGoal: '4,000', ctr: 0, ctrMonth: 0, ctrWeek: 0, ctrDay: 0, start: '', end: '2026/07/31' },
 ];
 
 let filteredData = [...campaigns];
@@ -1279,6 +1330,10 @@ function renderTable(data) {
           <button class="action-btn" onclick="event.stopPropagation();alert('新タグ発行: ${c.name.replace(/'/g,"\\'")}')">
             <span class="btn-tooltip">新タグ発行</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg>
+          </button>
+          <button class="action-btn" onclick="event.stopPropagation();confirmNwBind(${c.id})" style="color:#1a73e8">
+            <span class="btn-tooltip">NWに紐付ける</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           </button>
           <button class="action-btn danger-btn" onclick="event.stopPropagation();alert('削除: ${c.name.replace(/'/g,"\\'")}')">
             <span class="btn-tooltip">削除</span>
@@ -1353,7 +1408,64 @@ document.getElementById('ctx-edit').onclick = () => { const id = ctxCampaignId; 
 document.getElementById('ctx-copy').onclick = () => { const c = campaigns.find(x=>x.id===ctxCampaignId); alert('コピーする: ' + (c?.name||'')); closeCtxMenu(); };
 document.getElementById('ctx-disable').onclick = () => { const c = campaigns.find(x=>x.id===ctxCampaignId); if(confirm('無効にしますか？')) alert('無効にする: ' + (c?.name||'')); closeCtxMenu(); };
 document.getElementById('ctx-tag').onclick = () => { const c = campaigns.find(x=>x.id===ctxCampaignId); alert('新タグ発行: ' + (c?.name||'')); closeCtxMenu(); };
+document.getElementById('ctx-nw-bind').onclick = () => { const id = ctxCampaignId; closeCtxMenu(); confirmNwBind(id); };
 document.getElementById('ctx-delete').onclick = () => { const c = campaigns.find(x=>x.id===ctxCampaignId); if(confirm('削除しますか？この操作は取り消せません。')) alert('削除: ' + (c?.name||'')); closeCtxMenu(); };
+
+// ── NW紐付け確認ダイアログ ──
+let _nwBindCampaignId = null;
+
+function confirmNwBind(campaignId) {
+  const c = campaigns.find(x => x.id === campaignId);
+  if (!c) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let needsConfirm = false;
+  let reason = '';
+
+  if (!c.start) {
+    needsConfirm = true;
+    reason = '開始日が未設定です';
+  } else {
+    const startDate = new Date(c.start.replace(/\//g, '-'));
+    if (startDate <= today) {
+      needsConfirm = true;
+      const isToday = startDate.getTime() === today.getTime();
+      reason = isToday
+        ? `開始日が本日（${c.start}）に設定されています`
+        : `開始日が過去（${c.start}）に設定されています`;
+    }
+  }
+
+  if (needsConfirm) {
+    _nwBindCampaignId = campaignId;
+    document.getElementById('nwDialogReason').textContent = reason;
+    document.getElementById('nwDialogCampaignName').textContent = c.name;
+    const backdrop = document.getElementById('nwDialogBackdrop');
+    const dialog = document.getElementById('nwDialog');
+    backdrop.classList.add('open');
+    // アニメーションのため次フレームで open を付与
+    requestAnimationFrame(() => { requestAnimationFrame(() => dialog.classList.add('open')); });
+  } else {
+    // 将来の開始日 → 確認なしで紐付け
+    executeNwBind(campaignId);
+  }
+}
+
+function closeNwDialog() {
+  document.getElementById('nwDialogBackdrop').classList.remove('open');
+  document.getElementById('nwDialog').classList.remove('open');
+  _nwBindCampaignId = null;
+}
+
+function executeNwBind(id) {
+  const campaignId = id !== undefined ? id : _nwBindCampaignId;
+  closeNwDialog();
+  const c = campaigns.find(x => x.id === campaignId);
+  if (!c) return;
+  showToast('success', 'NWに紐付けました', `「${c.name}」をAD NWに紐付けました。配信が開始されます。`, '');
+}
 
 document.addEventListener('click', e => { if (!ctxMenu.contains(e.target)) closeCtxMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtxMenu(); });
